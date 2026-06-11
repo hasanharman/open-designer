@@ -8,6 +8,10 @@ import type {
 } from "./model"
 import { getCatalogComponent } from "./catalog"
 
+function newElementId(type: string) {
+  return `${type.toLowerCase()}-${nanoid(8)}`
+}
+
 export function createElement(type: string, parentId?: string): DesignerElement {
   const component = getCatalogComponent(type)
 
@@ -15,15 +19,13 @@ export function createElement(type: string, parentId?: string): DesignerElement 
     throw new Error(`Unknown catalog component: ${type}`)
   }
 
-  const id = `${type.toLowerCase()}-${nanoid(8)}`
-
   return {
-    id,
+    id: newElementId(type),
     type,
     name: component.label,
-    props: component.defaultProps,
+    props: structuredClone(component.defaultProps),
     styles: {
-      desktop: component.defaultStyles,
+      desktop: structuredClone(component.defaultStyles),
     },
     children: [],
     parentId,
@@ -35,23 +37,23 @@ export function createElement(type: string, parentId?: string): DesignerElement 
 export function insertElement(
   project: DesignerProject,
   type: string,
-  parentId = project.selectedElementId ?? project.spec.root,
-) {
-  const parent = project.spec.elements[parentId]
+  parentId = project.spec.root,
+): string {
+  const parent = project.spec.elements[parentId] ?? project.spec.elements[project.spec.root]
   const component = getCatalogComponent(parent.type)
-  const targetParentId = component?.acceptsChildren ? parentId : parent.parentId ?? project.spec.root
+  const targetParentId = component?.acceptsChildren ? parent.id : parent.parentId ?? project.spec.root
   const element = createElement(type, targetParentId)
 
   project.spec.elements[element.id] = element
   project.spec.elements[targetParentId].children.push(element.id)
-  project.selectedElementId = element.id
+  return element.id
 }
 
-export function removeElement(project: DesignerProject, elementId: string) {
-  if (elementId === project.spec.root) return
+export function removeElement(project: DesignerProject, elementId: string): string | undefined {
+  if (elementId === project.spec.root) return undefined
 
   const element = project.spec.elements[elementId]
-  if (!element) return
+  if (!element) return undefined
 
   for (const childId of [...element.children]) {
     removeElement(project, childId)
@@ -65,16 +67,16 @@ export function removeElement(project: DesignerProject, elementId: string) {
   }
 
   delete project.spec.elements[elementId]
-  project.selectedElementId = element.parentId ?? project.spec.root
+  return element.parentId ?? project.spec.root
 }
 
-export function duplicateElement(project: DesignerProject, elementId: string) {
+export function duplicateElement(project: DesignerProject, elementId: string): string | undefined {
   const element = project.spec.elements[elementId]
-  if (!element || elementId === project.spec.root) return
+  if (!element || elementId === project.spec.root) return undefined
 
   const cloneTree = (sourceId: string, parentId?: string): string => {
     const source = project.spec.elements[sourceId]
-    const id = `${source.type.toLowerCase()}-${nanoid(8)}`
+    const id = newElementId(source.type)
 
     project.spec.elements[id] = {
       ...source,
@@ -97,7 +99,52 @@ export function duplicateElement(project: DesignerProject, elementId: string) {
     const index = siblings.indexOf(elementId)
     siblings.splice(index + 1, 0, newId)
   }
-  project.selectedElementId = newId
+  return newId
+}
+
+/**
+ * Merge a generated spec fragment into the project under `targetParentId`.
+ * Every element gets a fresh id so the same fragment can be inserted repeatedly
+ * (AI responses reuse ids across calls). Returns the first inserted child id.
+ */
+export function mergeSpecFragment(
+  project: DesignerProject,
+  fragment: DesignerSpec,
+  targetParentId = project.spec.root,
+): string | undefined {
+  const target = project.spec.elements[targetParentId]
+  const fragmentRoot = fragment.elements[fragment.root]
+  if (!target || !fragmentRoot) return undefined
+
+  const idMap = new Map<string, string>()
+  for (const [id, element] of Object.entries(fragment.elements)) {
+    if (id === fragment.root) continue
+    idMap.set(id, newElementId(element.type))
+  }
+
+  for (const [id, element] of Object.entries(fragment.elements)) {
+    if (id === fragment.root) continue
+    const newId = idMap.get(id)!
+    const parentId =
+      element.parentId && element.parentId !== fragment.root
+        ? idMap.get(element.parentId) ?? targetParentId
+        : targetParentId
+
+    project.spec.elements[newId] = {
+      ...cloneSerializable(element),
+      id: newId,
+      parentId,
+      children: element.children
+        .map((childId) => idMap.get(childId))
+        .filter((childId): childId is string => Boolean(childId)),
+    }
+  }
+
+  const insertedChildren = fragmentRoot.children
+    .map((childId) => idMap.get(childId))
+    .filter((childId): childId is string => Boolean(childId))
+  target.children.push(...insertedChildren)
+  return insertedChildren[0]
 }
 
 function cloneSerializable<T>(value: T): T {
@@ -142,12 +189,17 @@ export function flattenTree(
   spec: DesignerSpec,
   startId = spec.root,
   depth = 0,
+  collapsedIds?: ReadonlySet<string>,
 ): FlattenedElement[] {
   const element = spec.elements[startId]
   if (!element) return []
 
+  if (collapsedIds?.has(startId)) {
+    return [{ element, depth }]
+  }
+
   return [
     { element, depth },
-    ...element.children.flatMap((childId) => flattenTree(spec, childId, depth + 1)),
+    ...element.children.flatMap((childId) => flattenTree(spec, childId, depth + 1, collapsedIds)),
   ]
 }
