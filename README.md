@@ -82,7 +82,7 @@ Send:
 }
 ```
 
-The route returns a project JSON payload that conforms to the catalog schema. If no API key is configured, it returns a deterministic fallback project so local development still works.
+The route returns a spec fragment (`{ "root": "...", "elements": { ... } }`) that conforms to the catalog schema; the prompt embeds the JSON schema so the model only emits known components. The builder remaps element ids on insert, so the same fragment can be inserted repeatedly. If no API key is configured, the route returns a deterministic fallback spec so local development still works. Invalid requests return 400 and failed or schema-invalid generations return 502.
 
 Create `apps/builder/.env.local` when you want live AI generation:
 
@@ -133,7 +133,7 @@ Start here:
 
 ```text
 packages/catalog/src/catalog.ts
-packages/catalog/src/project.ts
+packages/catalog/src/model.ts
 packages/catalog/src/mutations.ts
 ```
 

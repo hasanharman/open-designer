@@ -127,39 +127,3 @@ export function DesignerToolbar({
     </div>
   )
 }
-
-export function Field({
-  label,
-  children,
-}: React.PropsWithChildren<{ label: string }>) {
-  return (
-    <label className="grid gap-1.5 text-xs text-[var(--muted)]">
-      <span>{label}</span>
-      {children}
-    </label>
-  )
-}
-
-export function TextInput(props: React.InputHTMLAttributes<HTMLInputElement>) {
-  return (
-    <input
-      {...props}
-      className={clsx(
-        "h-8 rounded-md border border-[var(--line)] bg-[var(--panel-strong)] px-2 text-sm text-[var(--foreground)] outline-none focus:border-[var(--blue)]",
-        props.className,
-      )}
-    />
-  )
-}
-
-export function TextArea(props: React.TextareaHTMLAttributes<HTMLTextAreaElement>) {
-  return (
-    <textarea
-      {...props}
-      className={clsx(
-        "min-h-20 resize-none rounded-md border border-[var(--line)] bg-[var(--panel-strong)] p-2 text-sm text-[var(--foreground)] outline-none focus:border-[var(--blue)]",
-        props.className,
-      )}
-    />
-  )
-}

@@ -49,6 +49,7 @@
     "zustand": "^5.0.8"
   },
   "devDependencies": {
+    "@tailwindcss/postcss": "^4.3.0",
     "eslint": "^9.39.1",
     "eslint-config-next": "^16.2.9",
     "tailwindcss": "^4.1.17"

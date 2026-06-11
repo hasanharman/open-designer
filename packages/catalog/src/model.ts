@@ -7,10 +7,12 @@ export const responsiveValueSchema = z.partialRecord(breakpointSchema, z.unknown
 export type ResponsiveValue<T = unknown> = Partial<Record<Breakpoint, T>>
 
 export const elementStyleSchema = z.object({
-  display: z.string().optional(),
-  direction: z.string().optional(),
-  align: z.string().optional(),
-  justify: z.string().optional(),
+  display: z.enum(["flex", "grid", "block", "inline-block", "none"]).optional(),
+  flexDirection: z.enum(["row", "column", "row-reverse", "column-reverse"]).optional(),
+  align: z.enum(["flex-start", "center", "flex-end", "stretch", "baseline"]).optional(),
+  justify: z
+    .enum(["flex-start", "center", "flex-end", "space-between", "space-around", "space-evenly"])
+    .optional(),
   gap: z.string().optional(),
   padding: z.string().optional(),
   margin: z.string().optional(),
@@ -24,7 +26,7 @@ export const elementStyleSchema = z.object({
   shadow: z.string().optional(),
   fontSize: z.string().optional(),
   fontWeight: z.string().optional(),
-  textAlign: z.string().optional(),
+  textAlign: z.enum(["left", "center", "right"]).optional(),
 })
 export type ElementStyle = z.infer<typeof elementStyleSchema>
 
@@ -71,8 +73,6 @@ export const projectSchema = z.object({
   id: z.string(),
   name: z.string(),
   activePageId: z.string(),
-  breakpoint: breakpointSchema,
-  selectedElementId: z.string().optional(),
   pages: z.array(pageSchema),
   spec: specSchema,
   theme: themeSchema,

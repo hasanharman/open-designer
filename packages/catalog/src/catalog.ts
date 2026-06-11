@@ -14,7 +14,7 @@ export const componentCatalog = [
     defaultProps: {},
     defaultStyles: {
       display: "flex",
-      direction: "column",
+      flexDirection: "column",
       gap: "24px",
       padding: "72px 56px",
       minHeight: "420px",
@@ -33,7 +33,7 @@ export const componentCatalog = [
     defaultProps: {},
     defaultStyles: {
       display: "flex",
-      direction: "column",
+      flexDirection: "column",
       gap: "16px",
       padding: "0",
       align: "stretch",
@@ -146,7 +146,7 @@ export const componentCatalog = [
     defaultProps: { title: "Composable primitives" },
     defaultStyles: {
       display: "flex",
-      direction: "column",
+      flexDirection: "column",
       gap: "10px",
       padding: "20px",
       radius: "12px",

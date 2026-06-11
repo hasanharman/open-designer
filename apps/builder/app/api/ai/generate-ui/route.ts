@@ -1,46 +1,66 @@
 import { generateText } from "ai"
 import { NextResponse } from "next/server"
 import { z } from "zod"
-import { projectSchema, starterProject } from "@open-designer/catalog"
+import { componentCatalog, specSchema, type DesignerSpec } from "@open-designer/catalog"
 
 const requestSchema = z.object({
   prompt: z.string().min(1),
 })
 
-export async function POST(request: Request) {
-  const { prompt } = requestSchema.parse(await request.json())
+const specJsonSchema = JSON.stringify(z.toJSONSchema(specSchema))
+const allowedTypes = componentCatalog.map((component) => component.type).join(", ")
 
-  if (!process.env.AI_GATEWAY_API_KEY) {
-    return NextResponse.json(createFallbackProject(prompt))
+export async function POST(request: Request) {
+  const body = requestSchema.safeParse(await request.json().catch(() => null))
+  if (!body.success) {
+    return NextResponse.json({ error: "Expected a JSON body: { prompt: string }" }, { status: 400 })
   }
 
-  const result = await generateText({
-    model: process.env.AI_GATEWAY_MODEL ?? "openai/gpt-5.2",
-    system:
-      "Return only JSON matching the provided project schema. Use only Section, Stack, Grid, Heading, Text, Button, Image, Card, Input, Metric, Table, Dialog element types. Do not include markdown.",
-    prompt: `Create one editable website section for this request: ${prompt}
+  if (!process.env.AI_GATEWAY_API_KEY) {
+    return NextResponse.json(createFallbackSpec(body.data.prompt))
+  }
 
-Return a complete project JSON object with root page-root and elements keyed by id. Include parentId on child elements.`,
-  })
+  let text: string
+  try {
+    const result = await generateText({
+      model: process.env.AI_GATEWAY_MODEL ?? "openai/gpt-5.2",
+      system: `You generate one editable website section as a spec fragment.
+Return only JSON (no markdown fences) matching this JSON schema:
+${specJsonSchema}
 
-  const json = JSON.parse(result.text)
-  const parsed = projectSchema.safeParse(json)
+Rules:
+- "root" is the id of a container element whose children are the section content.
+- Every element appears in "elements" keyed by its id, with parentId set on children.
+- Use only these element types: ${allowedTypes}.`,
+      prompt: `Create one editable website section for this request: ${body.data.prompt}`,
+    })
+    text = result.text
+  } catch {
+    return NextResponse.json({ error: "AI generation failed" }, { status: 502 })
+  }
 
+  const parsed = specSchema.safeParse(parseJsonBlock(text))
   if (!parsed.success) {
-    return NextResponse.json(createFallbackProject(prompt))
+    return NextResponse.json(
+      { error: "The model returned a spec that does not match the catalog schema" },
+      { status: 502 },
+    )
   }
 
   return NextResponse.json(parsed.data)
 }
 
-function createFallbackProject(prompt: string) {
-  const project = structuredClone(starterProject)
-  project.id = "ai-generated-section"
-  project.name = "Generated Section"
-  project.activePageId = "page-generated"
-  project.pages = [{ id: "page-generated", name: "Generated", path: "/generated", rootId: "ai-root" }]
-  project.selectedElementId = "ai-section"
-  project.spec = {
+function parseJsonBlock(text: string): unknown {
+  const stripped = text.replace(/^\s*```(?:json)?\s*|\s*```\s*$/g, "")
+  try {
+    return JSON.parse(stripped)
+  } catch {
+    return null
+  }
+}
+
+function createFallbackSpec(prompt: string): DesignerSpec {
+  return {
     root: "ai-root",
     elements: {
       "ai-root": {
@@ -48,15 +68,7 @@ function createFallbackProject(prompt: string) {
         type: "Section",
         name: "Generated Root",
         props: {},
-        styles: {
-          desktop: {
-            display: "flex",
-            direction: "column",
-            gap: "0",
-            padding: "0",
-            background: "#fffaf0",
-          },
-        },
+        styles: {},
         children: ["ai-section"],
         locked: false,
         interactions: [],
@@ -78,7 +90,7 @@ function createFallbackProject(prompt: string) {
           },
           mobile: {
             display: "flex",
-            direction: "column",
+            flexDirection: "column",
             padding: "28px",
           },
         },
@@ -95,7 +107,7 @@ function createFallbackProject(prompt: string) {
         styles: {
           desktop: {
             display: "flex",
-            direction: "column",
+            flexDirection: "column",
             justify: "center",
             gap: "14px",
           },
@@ -167,7 +179,7 @@ function createFallbackProject(prompt: string) {
         styles: {
           desktop: {
             display: "flex",
-            direction: "column",
+            flexDirection: "column",
             gap: "12px",
             padding: "22px",
             radius: "14px",
@@ -199,6 +211,4 @@ function createFallbackProject(prompt: string) {
       },
     },
   }
-
-  return project
 }

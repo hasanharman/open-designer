@@ -4,8 +4,6 @@ export const starterProject: DesignerProject = {
   id: "project-local",
   name: "Generative Site Builder",
   activePageId: "page-home",
-  breakpoint: "desktop",
-  selectedElementId: "hero-section",
   pages: [
     {
       id: "page-home",
@@ -25,7 +23,7 @@ export const starterProject: DesignerProject = {
         styles: {
           desktop: {
             display: "flex",
-            direction: "column",
+            flexDirection: "column",
             gap: "0",
             padding: "0",
             minHeight: "100%",
@@ -55,12 +53,12 @@ export const starterProject: DesignerProject = {
           },
           tablet: {
             display: "flex",
-            direction: "column",
+            flexDirection: "column",
             padding: "56px 32px",
           },
           mobile: {
             display: "flex",
-            direction: "column",
+            flexDirection: "column",
             padding: "40px 20px",
           },
         },
@@ -77,7 +75,7 @@ export const starterProject: DesignerProject = {
         styles: {
           desktop: {
             display: "flex",
-            direction: "column",
+            flexDirection: "column",
             justify: "center",
             align: "flex-start",
             gap: "20px",
@@ -161,7 +159,7 @@ export const starterProject: DesignerProject = {
         styles: {
           desktop: {
             display: "flex",
-            direction: "column",
+            flexDirection: "column",
             justify: "center",
             gap: "16px",
             padding: "28px",
@@ -234,7 +232,7 @@ export const starterProject: DesignerProject = {
           },
           mobile: {
             display: "flex",
-            direction: "column",
+            flexDirection: "column",
             padding: "24px 20px 44px",
           },
         },
