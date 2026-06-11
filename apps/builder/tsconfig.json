@@ -1,0 +1,29 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "plugins": [{ "name": "next" }],
+    "allowJs": true,
+    "incremental": true,
+    "baseUrl": "../..",
+    "paths": {
+      "@/*": ["apps/builder/*"],
+      "@open-designer/catalog": ["packages/catalog/src/index.ts"],
+      "@open-designer/catalog/*": ["packages/catalog/src/*"],
+      "@open-designer/codegen": ["packages/codegen/src/index.ts"],
+      "@open-designer/codegen/*": ["packages/codegen/src/*"],
+      "@open-designer/designer": ["packages/designer/src/index.ts"],
+      "@open-designer/designer/*": ["packages/designer/src/*"],
+      "@open-designer/renderer": ["packages/renderer/src/index.tsx"],
+      "@open-designer/renderer/*": ["packages/renderer/src/*"]
+    }
+  },
+  "include": [
+    "next-env.d.ts",
+    "**/*.ts",
+    "**/*.tsx",
+    ".next/types/**/*.ts",
+    "../../packages/**/*.ts",
+    "../../packages/**/*.tsx"
+  ],
+  "exclude": ["node_modules"]
+}
